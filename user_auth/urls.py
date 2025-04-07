@@ -16,7 +16,7 @@ urlpatterns = [
     
     path('api/user_role/', UserRoleListCreateAPIView.as_view(), name='role-list-create'),
     path('api/user_role/<int:role_id>/', UserRoleDetailAPIView.as_view(), name='role-detail'),
-    path('api/models/', ModelListCreateAPIView.as_view(), name='model-list-create'),
+    path('api/api/models/', ModelListCreateAPIView.as_view(), name='model-list-create'),
     path('api/models/<int:model_id>/', ModelDetailAPIView.as_view(), name='model-detail'),
     path('api/materials/', MaterialListCreateAPIView.as_view(), name='material-list-create'),
     path('api/materials/<int:material_id>/', MaterialDetailAPIView.as_view(), name='material-detail'),
@@ -24,7 +24,7 @@ urlpatterns = [
     path('api/material_data/', MaterialDataListCreateAPIView.as_view(), name='material-list-create'),
     path('material_list/<int:model_id>/',ModelMaterialList.as_view(),name="model_material"),
     path('api/material_data/<int:material_id>/', MaterialDataDetailAPIView.as_view(), name='material-detail'),
-    path('api/print-types/', PrintTypeListCreateAPIView.as_view(), name='print-type-list-create'),
+    path('api/api/print-types/', PrintTypeListCreateAPIView.as_view(), name='print-type-list-create'),
     path('api/print-types/<int:print_type_id>/', PrintTypeDetailAPIView.as_view(), name='print-type-detail'),
     path('api_item/',ItemView.as_view(),name='item_list'),
     path('api_item/<int:item_id>/',ItemDetailedView.as_view(),name='item_detailed_list'),

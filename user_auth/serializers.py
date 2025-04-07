@@ -45,7 +45,7 @@ class CustomerSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         """ Check if the email already exists in the database. """
-        if value:  # Check if value is not empty or None
+        if value:  # Only perform the check if the email is not empty or None
             if Customer.objects.filter(email=value).exists():
                 raise serializers.ValidationError("A customer with this email already exists.")
         return value

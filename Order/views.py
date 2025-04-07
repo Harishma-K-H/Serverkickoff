@@ -225,7 +225,10 @@ class InvoiceList(APIView):
                 "created_at": invoice.created_at,
                 "created_by":{
                     'id':request.user.id,
-                    'name':request.user.get_full_name()
+                    'name':request.user.get_full_name(),
+                    'branch':request.user.branch.name,
+                    'branch_city':request.user.branch.city
+
                 },
                 "items": [
                     {

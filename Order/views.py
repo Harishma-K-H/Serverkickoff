@@ -26,14 +26,34 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 import uuid
 from user_auth.pagination import CustomPagination
-def generate_invoice_id():
-    last_invoice = Invoice.objects.order_by('-id').first()
-    if last_invoice and last_invoice.invoice_id.startswith("INV"):
-        last_number = int(last_invoice.invoice_id.replace("INV", ""))
-        return f"INV{last_number + 1}"
-    return "INV10000"  # Start from INV10000 if no invoices exist
-def generate_invoice_id():
-    return f"INV{random.randint(10000, 99999)}"
+# def generate_invoice_id():
+#     branch=request.user.branch
+#     bracnhcode=Branch.objects.get(id=branh.id)
+#     last_invoice = Invoice.objects.order_by('-id').first()
+#     if last_invoice and last_invoice.invoice_id.startswith("INV"):
+#         last_number = int(last_invoice.invoice_id.replace("INV", ""))
+#         return f"INV{last_number + 1}"
+#     return "INV10000"  # Start from INV10000 if no invoices exist
+# def generate_invoice_id():
+#     return f"INV{random.randint(10000, 99999)}"
+def generate_invoice_id(user):
+    try:
+        branch_code = user.branch.code.upper()
+    except AttributeError:
+        raise ValueError("User does not have a valid branch associated.")
+
+    last_invoice = Invoice.objects.filter(invoice_id__startswith=branch_code).order_by('-id').first()
+
+    if last_invoice:
+        try:
+            last_number = int(last_invoice.invoice_id.split('/')[-1])
+            next_number = last_number + 1
+        except (IndexError, ValueError):
+            next_number = 1
+    else:
+        next_number = 1
+
+    return f"{branch_code}/{str(next_number).zfill(4)}"
 
 # class GetInvoiceNumberAPIView(APIView):
 #     permission_classes = [IsAuthenticated]  # Ensure user is authenticated
@@ -157,7 +177,8 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.utils.dateformat import format
 from .models import Invoice, InvoiceItem
 from user_auth.pagination import CustomPagination
-
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 class InvoiceList(APIView):
     authentication_classes = [SessionAuthentication, BasicAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]  
@@ -174,9 +195,8 @@ class InvoiceList(APIView):
             invoices = invoice.filter(customer_id=customer_id)
         else:
             invoices = invoice.all()  # Fetch all invoices if no filters are provided
-
-        # ✅ Apply Pagination
         paginator = CustomPagination()
+        # ✅ Apply Pagination        paginator = CustomPagination()
         paginated_invoices = paginator.paginate_queryset(invoices, request)
         
         # ✅ Serialize the invoice data
@@ -225,7 +245,7 @@ class InvoiceList(APIView):
             })
 
         if not invoice_data:
-            return Response({"message": "No invoices found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"message": "No invoices found."}, status=status.HTTP_204_NO_CONTENT)
 
         # ✅ Return paginated response
         return paginator.get_paginated_response(invoice_data)
@@ -265,7 +285,7 @@ class InvoiceList(APIView):
                 valid_item_found = False
 
                 # ✅ Generate custom invoice ID
-                invoice_id = generate_invoice_id()  # Use custom function
+                invoice_id = generate_invoice_id(request.user)  # Use custom function
 
                 invoice = Invoice.objects.create(
                     invoice_id=invoice_id,  # ✅ Custom Invoice ID
@@ -384,7 +404,9 @@ class CreateOrderAPIView(APIView):
             delivery_date = request.data.get('delivery_date')
             net_cost=request.data.get('net_cost')
             remarks=request.data.get('remarks')
-            # Fetch GST percentage from settings (default 5%)
+            is_exist = str(request.data.get('is_exist')).lower() == 'true'
+
+	    # Fetch GST percentage from settings (default 5%)
             GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)
             if net_cost:
                 net_cost_decimal = Decimal(net_cost)  # Convert to Decimal
@@ -392,18 +414,38 @@ class CreateOrderAPIView(APIView):
                 total_cost = net_cost_decimal + gst_value
             
             # Convert delivery_date to correct format
+            # Convert delivery_date to correct format
             try:
                 delivery_date = datetime.strptime(delivery_date, "%d-%m-%Y").date()
             except ValueError:
                 return Response({"error": "Invalid date format. Use YYYY-MM-DD or DD-MM-YYYY."}, status=400)
-
             # Validate required fields
-            if not all([order_id, customer_id, delivery_date]):
-                return Response({"error": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
-
-            # Get customer object
-            customer = get_object_or_404(Customer, id=customer_id)
-
+            if not all([order_id, delivery_date]):
+                return Response({"errors": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
+            if not is_exist:
+                print("test abcd")
+                address1=request.data.get('address1')
+                address2=request.data.get('address2')
+                business_name=request.data.get('business_name')    
+                email=request.data.get('email')
+                gst_no=request.data.get('gst_no')
+                mobile_number1=request.data.get('mobile_number1')
+                mobile_number2=request.data.get('mobile_number2')
+                name=request.data.get('name')
+                customer=Customer.objects.create(
+                    address1=address1,
+                    address2=address2,
+                    business_name=business_name,
+                    email=email,
+                    gst_no=gst_no,
+                    mobile_number1=mobile_number1,
+                    mobile_number2=mobile_number2,
+                    name=name
+                )
+                customer.save()
+            else:
+                # Get customer object
+                customer = get_object_or_404(Customer, id=customer_id)
             # Ensure order is only created if at least one item matches
             with transaction.atomic():
                 items_created = []
@@ -756,7 +798,7 @@ class OrderPaymentAPI(APIView):
                 return Response({"error": "Invoice already exists for this order."}, status=status.HTTP_400_BAD_REQUEST)
 
                 # Generate invoice ID
-            invoice_id = generate_invoice_id()  # Function to create unique invoice ID
+            invoice_id = generate_invoice_id(request.user)   # Function to create unique invoice ID
 
             # Calculate GST and total cost
             # GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)

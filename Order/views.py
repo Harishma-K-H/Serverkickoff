@@ -223,12 +223,11 @@ class InvoiceList(APIView):
                 "gst": str(invoice.gst),
                 "total_cost": str(invoice.total_cost),
                 "created_at": invoice.created_at,
-                "created_by":{
-                    'id':request.user.id,
-                    'name':request.user.get_full_name(),
-                    'branch':request.user.branch.name,
-                    'branch_city':request.user.branch.city
-
+               "created_by": {
+                    'id': request.user.id,
+                    'name': request.user.get_full_name(),
+                    'branch': request.user.branch.name if request.user.branch else "No Branch",
+                    'branch_city': request.user.branch.city if request.user.branch else "No City"
                 },
                 "items": [
                     {

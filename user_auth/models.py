@@ -206,7 +206,7 @@ class Item(models.Model):
     tax = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     print_type = models.ForeignKey(PrintType,on_delete=models.CASCADE, null=True, blank=True)
     size = models.CharField(max_length=50, null=True, blank=True)
-    
+    branch=models.ForeignKey(Branch,on_delete=models.CASCADE,null=True,blank=True,related_name="item_branch")
     is_sleeve = models.CharField(max_length=20, choices=SLEEVE_CHOICES, null=True,blank=True)
 
     item_description = models.TextField(null=True,blank=True)

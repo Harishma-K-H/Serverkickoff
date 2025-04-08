@@ -89,7 +89,11 @@ class InvoiceView(APIView):
     def get(self, request, invoice_id=None, *args, **kwargs):
         try:
             # ✅ Fetch the invoice by ID
-            invoice = Invoice.objects.get(id=id)
+            try:
+                # Try to fetch the invoice by its id
+                invoice = Invoice.objects.get(id=id)
+            except Invoice.DoesNotExist:
+                return Response({"error": "Invoice not found."}, status=status.HTTP_404_NOT_FOUND)
             items = InvoiceItem.objects.filter(invoice=invoice)
             total_paid = OrderPayment.objects.filter(order_id=invoice.order).aggregate(Sum('paid_amount'))['paid_amount__sum'] or 0
             # ✅ Prepare invoice response

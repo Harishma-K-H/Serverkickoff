@@ -91,7 +91,7 @@ class InvoiceView(APIView):
             # ✅ Fetch the invoice by ID
             try:
                 # Try to fetch the invoice by its id
-                invoice = Invoice.objects.get(id=id)
+                invoice = Invoice.objects.get(id=invoice_id)
             except Invoice.DoesNotExist:
                 return Response({"error": "Invoice not found."}, status=status.HTTP_404_NOT_FOUND)
             items = InvoiceItem.objects.filter(invoice=invoice)

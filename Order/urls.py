@@ -9,7 +9,7 @@ urlpatterns = [
     path("api/order_no_generate/", GetNextOrderNumberAPIView.as_view(), name="order_numbers"),
     path('api/payment/',OrderPaymentAPI.as_view(),name='order_payment'),
     path('api/invoice_list/',InvoiceList.as_view(),name='invoice_list'),
-    path('api/invoices/<str:invoice_id>/', InvoiceView.as_view(), name='invoice-detail'),
+    path('api/invoices/<int:invoice_id>/', InvoiceView.as_view(), name='invoice-detail'),
     # path("invoice_no_generate/", GetInvoiceNumberAPIView.as_view(), name="invoice_number"),
     path('api/payment_details/<int:order_id>/',OrderPaymentDetails.as_view(),name='order_payment_details')
   

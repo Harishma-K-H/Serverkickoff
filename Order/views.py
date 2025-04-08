@@ -89,11 +89,12 @@ class InvoiceView(APIView):
     def get(self, request, invoice_id=None, *args, **kwargs):
         try:
             # ✅ Fetch the invoice by ID
-            invoice = Invoice.objects.get(invoice_id=invoice_id)
+            invoice = Invoice.objects.get(id=id)
             items = InvoiceItem.objects.filter(invoice=invoice)
             total_paid = OrderPayment.objects.filter(order_id=invoice.order).aggregate(Sum('paid_amount'))['paid_amount__sum'] or 0
             # ✅ Prepare invoice response
             invoice_data = {
+                'id':invoice.id,
                 "invoice_id": invoice.invoice_id,
                 "order_id": invoice.order.id,
                 "orderID": invoice.order.orderID,
@@ -204,6 +205,7 @@ class InvoiceList(APIView):
         for invoice in paginated_invoices:
             items = InvoiceItem.objects.filter(invoice=invoice)
             invoice_data.append({
+                "id":invoice.id,
                 "invoice_id": invoice.invoice_id,
                 "order_id": invoice.order_id,
                 'orderID': invoice.order.orderID,
@@ -468,11 +470,11 @@ class CreateOrderAPIView(APIView):
 
                         print(f"🔍 Processing item[{index}] - Name: {item_name},Model:{model_id}, Material: {material_id}, Print Type: {print_type_id}, Sleeve: {sleeve_case}, Size: {size}, Qty: {qty}")
                         if sleeve_case is not None:  # Ensure it's not None
-                            if not all([item_name, model_id, material_id, print_type_id, sleeve_case]):
+                            if not all([item_name, model_id, print_type_id, sleeve_case]):
                                 return Response({"error": f"Missing required fields for item[{index}]"},
                                                 status=status.HTTP_400_BAD_REQUEST)
                         else:
-                            if not all([item_name,model_id, material_id, print_type_id]):  # Check without sleeve_case
+                            if not all([item_name,model_id, print_type_id]):  # Check without sleeve_case
                                 return Response({"error": f"Missing required fields for item[{index}]"},
                                                 status=status.HTTP_400_BAD_REQUEST)
 
@@ -480,7 +482,7 @@ class CreateOrderAPIView(APIView):
                         item_obj = Item.objects.filter(
                             name=item_name,
                             model=model_id,
-                            material_id=material_id,
+                            material_id=material_id if material_id else None,
                             print_type_id=print_type_id,
                             is_sleeve__iexact=sleeve_case.strip() if sleeve_case else None  # Avoid strip() error
                         ).first()

@@ -88,32 +88,32 @@ def generate_invoice_id(user):
 class InvoiceView(APIView):
     def get(self, request, invoice_id=None, *args, **kwargs):
         try:
-            # ✅ Fetch the invoice by ID
-            try:
-                # Try to fetch the invoice by its id
-                invoice = Invoice.objects.get(id=invoice_id)
-            except Invoice.DoesNotExist:
-                return Response({"error": "Invoice not found."}, status=status.HTTP_404_NOT_FOUND)
+            # Fetch the invoice by its ID
+            invoice = Invoice.objects.get(id=invoice_id)
+
+            # Retrieve invoice items
             items = InvoiceItem.objects.filter(invoice=invoice)
+            
+            # Calculate the total paid amount for the invoice
             total_paid = OrderPayment.objects.filter(order_id=invoice.order).aggregate(Sum('paid_amount'))['paid_amount__sum'] or 0
-            # ✅ Prepare invoice response
+            
+            # Prepare invoice response data
             invoice_data = {
-                'id':invoice.id,
+                'id': invoice.id,
                 "invoice_id": invoice.invoice_id,
                 "order_id": invoice.order.id,
                 "orderID": invoice.order.orderID,
-                "customer":{
-                    'custom_id':invoice.order.customer.id,
-                    'name':invoice.order.customer.name,
-                    'business_name':invoice.order.customer.business_name,
-                    'address1':invoice.order.customer.address1,
-                    'address2':invoice.order.customer.address2,
-                    'mobile_number1':invoice.order.customer.mobile_number1,
-                    'mobile_number2':invoice.order.customer.mobile_number2,
-                    'email':invoice.order.customer.email,
-                    'gst_no':invoice.order.customer.gst_no
-
-                    },
+                "customer": {
+                    'custom_id': invoice.order.customer.id,
+                    'name': invoice.order.customer.name,
+                    'business_name': invoice.order.customer.business_name,
+                    'address1': invoice.order.customer.address1,
+                    'address2': invoice.order.customer.address2,
+                    'mobile_number1': invoice.order.customer.mobile_number1,
+                    'mobile_number2': invoice.order.customer.mobile_number2,
+                    'email': invoice.order.customer.email,
+                    'gst_no': invoice.order.customer.gst_no
+                },
                 "delivery_date": invoice.delivery_date.strftime("%d-%m-%Y"),
                 "net_cost": str(invoice.net_cost),
                 "gst": str(invoice.gst),
@@ -125,48 +125,46 @@ class InvoiceView(APIView):
                     "location": invoice.created_by.branch.location if invoice.created_by and invoice.created_by.branch else "N/A",
                     "city": invoice.created_by.branch.city if invoice.created_by and invoice.created_by.branch else "N/A",
                     "district": invoice.created_by.branch.district if invoice.created_by and invoice.created_by.branch else "N/A",
-                    } if invoice.created_by else None,
+                } if invoice.created_by else None,
                 "total_cost": str(invoice.total_cost),
                 "total_paid_amount": str(total_paid),
                 "items": []
             }
 
-            # ✅ Loop through invoice items
+            # Loop through the invoice items
             for item in items:
-                # Default unit cost as None (in case it's not found)
                 unit_cost = None
 
-                # ✅ Check if the item exists with matching conditions
+                # Check if the item exists with matching conditions
                 query = Item.objects.filter(
                     name=item.item.name,
                     material=item.item.material,
                     print_type=item.item.print_type
                 )
-                print("TESTSTTTTT",query)
 
-                # ✅ Check if sleeve_case should be included
+                # Check if sleeve_case should be included
                 if item.item.name not in ["SHORTS", "LOWER"]:
                     query = query.filter(is_sleeve=item.sleeve_case)
 
                 matched_item = query.first()
-                
+
                 if matched_item:
                     unit_cost = str(matched_item.item_cost)  # Convert to string for JSON response
 
-                # ✅ Append item details to the response
+                # Append item details to the response
                 invoice_data["items"].append({
                     "item_id": item.item.id,
                     "name": item.item.name,
-                    "model":item.item.model.name,
-                    'item_cost':item.item.item_cost,
+                    "model": item.item.model.name,
+                    'item_cost': item.item.item_cost,
                     "size": item.size,
-                    'discount':item.discount,
-                    "total_item_cost":item.total_item_cost,
+                    'discount': item.discount,
+                    "total_item_cost": item.total_item_cost,
                     "qty": item.qty,
                     "sleeve_case": item.item.is_sleeve,
                     "material": item.item.material.name,
                     "print_type": item.item.print_type.name,
-                    "unit_cost": unit_cost  # ✅ Add unit cost to response
+                    "unit_cost": unit_cost  # Add unit cost to response
                 })
 
             return Response(invoice_data, status=status.HTTP_200_OK)

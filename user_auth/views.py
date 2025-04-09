@@ -717,7 +717,8 @@ class ItemCostView(APIView):
         item_data = {
             "id": item.id,
             "name": item.name,
-            "cost": item.item_cost
+            "cost": item.item_cost,
+            "item_code":item.item_code
         }
 
         return Response(item_data, status=status.HTTP_200_OK)

@@ -381,11 +381,11 @@ class InvoiceList(APIView):
 # Create your views here.
 class CreateOrderAPIView(APIView):
     authentication_classes = [SessionAuthentication, BasicAuthentication, JWTAuthentication]
-    permission_classes = [IsAuthenticated]  # Ensures only authenticated users can access
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, order_id=None):
-        # q_data=request.query_params.get()
-        user=request.user
+        user = request.user
+
         if order_id:
             try:
                 order = Orderdata.objects.get(orderID=order_id)
@@ -393,17 +393,17 @@ class CreateOrderAPIView(APIView):
                 return Response(serializer.data, status=status.HTTP_200_OK)
             except Orderdata.DoesNotExist:
                 return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
-        else:
 
+        # If no order_id is provided, return all orders (with role-based filtering)
+        if user.role.name == "Admin":
             orders = Orderdata.objects.all().order_by('-id')
-            if user.role.name=="Admin":
-                orders=orders.all()
-            else:
-                orders = Orderdata.objects.filter(created_by__branch__id=user.branch.id)
-            paginator = CustomPagination()
-            paginated_orders = paginator.paginate_queryset(orders, request)
-            serializer = OrderSerializer(paginated_orders, many=True)
-            return paginator.get_paginated_response(serializer.data)
+        else:
+            orders = Orderdata.objects.filter(created_by__branch__id=user.branch.id).order_by('-id')
+
+        paginator = CustomPagination()
+        paginated_orders = paginator.paginate_queryset(orders, request)
+        serializer = OrderSerializer(paginated_orders, many=True)
+        return paginator.get_paginated_response(serializer.data)
     parser_classes = (MultiPartParser, FormParser)  # Support file uploads
 
     def post(self, request, *args, **kwargs):

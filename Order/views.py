@@ -399,7 +399,7 @@ class CreateOrderAPIView(APIView):
             if user.role.name=="Admin":
                 orders=orders.all()
             else:
-                orders = orders.filter(created_by__branch__id=user.branch.id)
+                orders = Orderdata.objects.filter(created_by__branch__id=user.branch.id)
             paginator = CustomPagination()
             paginated_orders = paginator.paginate_queryset(orders, request)
             serializer = OrderSerializer(paginated_orders, many=True)

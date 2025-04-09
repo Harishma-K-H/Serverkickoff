@@ -676,7 +676,7 @@ class ItemCostView(APIView):
         material = request.query_params.get('material')
         print_type = request.query_params.get('print_type')
         sleeve_case = request.query_params.get('sleevecase')
-
+        branch=request.user.branch
         print(f"🔍 Received Params - Model: {model}, Material: {material}, PrintType: {print_type}, SleeveCase: {sleeve_case}")
 
         # Check if Model exists
@@ -690,12 +690,15 @@ class ItemCostView(APIView):
         # Check if Print Type exists
         if not Item.objects.filter(print_type_id=print_type).exists():
             return Response({"error": "Print type not found in database"}, status=status.HTTP_400_BAD_REQUEST)
+        if not Item.objects.filter(branch=branch).exists():
+            return Response({"error": "branch not found in database"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Prepare filter criteria
         filter_criteria = {
             "model": model,
             "material_id": material,
             "print_type_id": print_type,
+            "branch":branch
         }
 
         # Only add sleeve_case to filter if it's not empty or 'undefined'

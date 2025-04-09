@@ -194,10 +194,14 @@ class Item(models.Model):
         ('full', 'Full Sleeve'),
         ('sleeveless', 'Sleeveless'),
         ('half', 'Half Sleeve'),
+        ('design','Design'),
+        ('plain','Plain'),
+        ('dtf','DTF'),
+        ('embroidery','Embroidery')
     ]
 
     name = models.CharField(max_length=255,null=True,blank=True)
-    item_code = models.CharField(max_length=100, unique=True)
+    item_code = models.CharField(max_length=100, null=True,blank=True)
     item_cost = models.DecimalField(max_digits=10, decimal_places=2)
     item_alert = models.IntegerField(null=True, blank=True)
     model=models.ForeignKey(Model_data, on_delete=models.CASCADE,null=True,blank=True)
@@ -217,6 +221,8 @@ class Item(models.Model):
 
     def __str__(self):
         return f"{self.id} - {self.name} ({self.get_is_sleeve_display()})"
+
+
     
 
 class Menu(models.Model):

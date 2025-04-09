@@ -409,6 +409,7 @@ class CreateOrderAPIView(APIView):
     def post(self, request, *args, **kwargs):
         print("📌 Request Data:", request.data)
         try:
+            branch=request.user.branch
             # Extract order details
             order_id = request.data.get('orderID')
             customer_id = request.data.get('customer')
@@ -491,6 +492,7 @@ class CreateOrderAPIView(APIView):
                             model=model_id,
                             material_id=material_id if material_id else None,
                             print_type_id=print_type_id,
+                            branch=branch,
                             is_sleeve__iexact=sleeve_case.strip() if sleeve_case else None  # Avoid strip() error
                         ).first()
 

@@ -674,11 +674,9 @@ class UserRoleDetailAPIView(APIView):
     
 class ModelMaterialList(APIView):
     def get(self, request, model_id):
-        material=Material.objects.filter(model_id=model_id)
-        material_names = list(material.values('id','name','model_id'))
-        if not material_names:
-            return Response({"error": "No materials found for this model."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(material_names, status=status.HTTP_200_OK)
+        materials = Material.objects.filter(model_id=model_id)
+        material_data = list(materials.values('id', 'name', 'model_id'))
+        return Response(material_data, status=status.HTTP_200_OK)
 
 class ItemCostView(APIView):
     def get(self, request):

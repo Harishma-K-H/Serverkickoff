@@ -704,7 +704,7 @@ class ItemCostView(APIView):
         # Prepare filter criteria
         filter_criteria = {
             "model": model,
-            "material_id": material,
+            # "material_id": material,
             "print_type_id": print_type,
             "branch":branch
         }

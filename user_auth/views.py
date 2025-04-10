@@ -684,49 +684,48 @@ class ItemCostView(APIView):
         material = request.query_params.get('material')
         print_type = request.query_params.get('print_type')
         sleeve_case = request.query_params.get('sleevecase')
-        branch=request.user.branch
+        branch = request.user.branch
+
         print(f"🔍 Received Params - Model: {model}, Material: {material}, PrintType: {print_type}, SleeveCase: {sleeve_case}")
 
-        # Check if Model exists
+        # Basic checks for required fields
         if not Item.objects.filter(model=model).exists():
             return Response({"error": "Model not found in database"}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Check if Material exists
-        if not Item.objects.filter(material_id=material).exists():
-            return Response({"error": "Material not found in database"}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Check if Print Type exists
         if not Item.objects.filter(print_type_id=print_type).exists():
             return Response({"error": "Print type not found in database"}, status=status.HTTP_400_BAD_REQUEST)
+
         if not Item.objects.filter(branch=branch).exists():
-            return Response({"error": "branch not found in database"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Branch not found in database"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Prepare filter criteria
         filter_criteria = {
             "model": model,
-            # "material_id": material,
             "print_type_id": print_type,
-            "branch":branch
+            "branch": branch
         }
 
-        # Only add sleeve_case to filter if it's not empty or 'undefined'
+        if material and material.lower() != "undefined":
+            if not Item.objects.filter(material_id=material).exists():
+                return Response({"error": "Material not found in database"}, status=status.HTTP_400_BAD_REQUEST)
+            filter_criteria["material_id"] = material
+
         if sleeve_case and sleeve_case.lower() != "undefined":
             filter_criteria["is_sleeve"] = sleeve_case
 
         print(f"🔍 Filter Criteria: {filter_criteria}")
 
-        # Fetch item with given criteria
+        # Fetch the item
         item = Item.objects.filter(**filter_criteria).first()
 
         if not item:
             return Response({"error": "Model not match"}, status=status.HTTP_404_NOT_FOUND)
 
-        # Prepare response data
         item_data = {
             "id": item.id,
             "name": item.name,
             "cost": item.item_cost,
-            "item_code":item.item_code
+            "item_code": item.item_code
         }
 
         return Response(item_data, status=status.HTTP_200_OK)

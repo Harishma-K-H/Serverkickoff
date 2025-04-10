@@ -181,6 +181,7 @@ class Material(models.Model):
     
 class PrintType(models.Model):
     name = models.CharField(max_length=255)
+    model=models.ForeignKey(Model_data,on_delete=models.CASCADE,null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)

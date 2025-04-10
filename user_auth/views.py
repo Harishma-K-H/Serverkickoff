@@ -387,6 +387,10 @@ class MaterialDetailAPIView(APIView):
 
 class PrintTypeListCreateAPIView(APIView):
     def get(self, request):
+        model_id = request.query_params.get('model_id')
+        if model_id:
+            print_type_list = list(PrintType.objects.filter(model_id=model_id).values("id", "name"))
+            return Response(print_type_list, status=status.HTTP_200_OK)
         print_type_list = list(PrintType.objects.values("id", "name"))
         return Response(print_type_list, status=status.HTTP_200_OK)
         

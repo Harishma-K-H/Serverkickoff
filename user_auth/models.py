@@ -130,7 +130,7 @@ class Customer(models.Model):
     address2 = models.TextField(blank=True, null=True)
     mobile_number1 = models.CharField(max_length=15, unique=True)
     mobile_number2 = models.CharField(max_length=15, blank=True, null=True)
-    email = models.EmailField(unique=True, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
     gst_no = models.CharField(max_length=15, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)

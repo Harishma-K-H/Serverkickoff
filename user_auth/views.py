@@ -389,8 +389,14 @@ class PrintTypeListCreateAPIView(APIView):
     def get(self, request):
         model_id = request.query_params.get('model_id')
         if model_id:
-            print_type_list = list(PrintType.objects.filter(model_id=model_id).values("id", "name"))
-            return Response(print_type_list, status=status.HTTP_200_OK)
+            try:
+                model_id = int(model_id)  # Convert to int for correct filtering
+                print_type_list = list(PrintType.objects.filter(model_id=model_id).values("id", "name"))
+                return Response(print_type_list, status=status.HTTP_200_OK)
+            except ValueError:
+                return Response({"error": "Invalid model_id"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # If no model_id is passed, return all
         print_type_list = list(PrintType.objects.values("id", "name"))
         return Response(print_type_list, status=status.HTTP_200_OK)
         

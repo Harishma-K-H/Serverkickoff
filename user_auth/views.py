@@ -181,8 +181,8 @@ class CustomerListCreateAPIView(APIView):
         q_data=request.query_params.get('data')
         if q_data=="customer_list":
             customers = Customer.objects.filter(deleted_at__isnull=True).values(
-                'id', 'custom_id', 'name', 'mobile_number1','address1','address2', 'email'
-            )
+                'id', 'custom_id', 'name', 'mobile_number1','address1','address2', 'email','business_name','gst_no'
+            ).order_by('-id')
             if q_search:
                 customers = customers.filter(
                     Q(custom_id__icontains=q_search) | 

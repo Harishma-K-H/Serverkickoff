@@ -705,12 +705,14 @@ class ItemCostView(APIView):
             "branch": branch
         }
 
-        if material and material.lower() != "undefined":
+        # Handle the 'material' parameter (ensure it's valid)
+        if material and material.lower() not in ['undefined', 'null', '']:
             if not Item.objects.filter(material_id=material).exists():
                 return Response({"error": "Material not found in database"}, status=status.HTTP_400_BAD_REQUEST)
             filter_criteria["material_id"] = material
 
-        if sleeve_case and sleeve_case.lower() != "undefined":
+        # Handle the 'sleevecase' parameter (optional)
+        if sleeve_case and sleeve_case.lower() not in ['undefined', 'null', '']:
             filter_criteria["is_sleeve"] = sleeve_case
 
         print(f"🔍 Filter Criteria: {filter_criteria}")

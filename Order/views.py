@@ -406,63 +406,51 @@ class CreateOrderAPIView(APIView):
         return paginator.get_paginated_response(serializer.data)
     parser_classes = (MultiPartParser, FormParser)  # Support file uploads
 
+
     def post(self, request, *args, **kwargs):
         print("📌 Request Data:", request.data)
         try:
-            branch=request.user.branch
-            # Extract order details
+            branch = request.user.branch
             order_id = request.data.get('orderID')
             customer_id = request.data.get('customer')
             delivery_date = request.data.get('delivery_date')
-            net_cost=request.data.get('net_cost')
-            remarks=request.data.get('remarks')
+            net_cost = request.data.get('net_cost')
+            remarks = request.data.get('remarks')
             is_exist = str(request.data.get('is_exist')).lower() == 'true'
 
-	    # Fetch GST percentage from settings (default 5%)
             GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)
             if net_cost:
-                net_cost_decimal = Decimal(net_cost)  # Convert to Decimal
+                net_cost_decimal = Decimal(net_cost)
                 gst_value = (Decimal(GST_PERCENTAGE) / 100) * net_cost_decimal
                 total_cost = net_cost_decimal + gst_value
-            
-            # Convert delivery_date to correct format
-            # Convert delivery_date to correct format
+
             try:
                 delivery_date = datetime.strptime(delivery_date, "%d-%m-%Y").date()
             except ValueError:
                 return Response({"error": "Invalid date format. Use YYYY-MM-DD or DD-MM-YYYY."}, status=400)
-            # Validate required fields
+
             if not all([order_id, delivery_date]):
                 return Response({"errors": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
+
             if not is_exist:
-                print("test abcd")
-                address1=request.data.get('address1')
-                address2=request.data.get('address2')
-                business_name=request.data.get('business_name')    
-                email=request.data.get('email')
-                gst_no=request.data.get('gst_no')
-                mobile_number1=request.data.get('mobile_number1')
-                mobile_number2=request.data.get('mobile_number2')
-                name=request.data.get('name')
-                customer=Customer.objects.create(
-                    address1=address1,
-                    address2=address2,
-                    business_name=business_name,
-                    email=email,
-                    gst_no=gst_no,
-                    mobile_number1=mobile_number1,
-                    mobile_number2=mobile_number2,
-                    name=name
+                customer = Customer.objects.create(
+                    address1=request.data.get('address1'),
+                    address2=request.data.get('address2'),
+                    business_name=request.data.get('business_name'),
+                    email=request.data.get('email'),
+                    gst_no=request.data.get('gst_no'),
+                    mobile_number1=request.data.get('mobile_number1'),
+                    mobile_number2=request.data.get('mobile_number2'),
+                    name=request.data.get('name')
                 )
                 customer.save()
             else:
-                # Get customer object
                 customer = get_object_or_404(Customer, id=customer_id)
-            # Ensure order is only created if at least one item matches
+
             with transaction.atomic():
                 items_created = []
                 index = 0
-                valid_item_found = False  # Flag to check if at least one item is created
+                valid_item_found = False
 
                 while f'items[{index}][name]' in request.data:
                     try:
@@ -472,44 +460,46 @@ class CreateOrderAPIView(APIView):
                         print_type_id = request.data.get(f'items[{index}][print_type]')
                         sleeve_case = request.data.get(f'items[{index}][sleeve_case]')
                         discount = request.data.get(f'items[{index}][discount]')
-                        total_item_cost=request.data.get(f'items[{index}][total_item_cost]')
+                        total_item_cost = request.data.get(f'items[{index}][total_item_cost]')
                         size = request.data.get(f'items[{index}][size]')
                         qty = request.data.get(f'items[{index}][qty]')
 
-                        print(f"🔍 Processing item[{index}] - Name: {item_name},Model:{model_id}, Material: {material_id}, Print Type: {print_type_id}, Sleeve: {sleeve_case}, Size: {size}, Qty: {qty}")
-                        if sleeve_case is not None:  # Ensure it's not None
-                            if not all([item_name, model_id, print_type_id, sleeve_case]):
-                                return Response({"error": f"Missing required fields for item[{index}]"},
-                                                status=status.HTTP_400_BAD_REQUEST)
-                        else:
-                            if not all([item_name,model_id, print_type_id]):  # Check without sleeve_case
-                                return Response({"error": f"Missing required fields for item[{index}]"},
-                                                status=status.HTTP_400_BAD_REQUEST)
+                        print(f"🔍 Processing item[{index}] - Name: {item_name}, Model: {model_id}, Material: {material_id}, Print Type: {print_type_id}, Sleeve: {sleeve_case}, Size: {size}, Qty: {qty}")
 
-                        # Ensure safe handling of sleeve_case before filtering Item
-                        item_obj = Item.objects.filter(
-                            name=item_name,
-                            model=model_id,
-                            material_id=material_id if material_id else None,
-                            print_type_id=print_type_id,
-                            branch=branch,
-                            is_sleeve__iexact=sleeve_case.strip() if sleeve_case else None  # Avoid strip() error
-                        ).first()
+                        if not all([item_name, model_id]):
+                            return Response({"error": f"Missing required fields for item[{index}]"},
+                                            status=status.HTTP_400_BAD_REQUEST)
+
+                        # ✅ Dynamic filter logic
+                        filter_kwargs = {
+                            "name": item_name,
+                            "model_id": model_id,
+                            "branch": branch
+                        }
+                        if material_id:
+                            filter_kwargs["material_id"] = material_id
+                        if print_type_id:
+                            filter_kwargs["print_type_id"] = print_type_id
+                        if sleeve_case and sleeve_case.lower() != 'undefined':
+                            filter_kwargs["is_sleeve__iexact"] = sleeve_case.strip()
+
+                        print("🔍 Final Filter Criteria:", filter_kwargs)
+
+                        item_obj = Item.objects.filter(**filter_kwargs).first()
 
                         if not item_obj:
                             return Response({"error": f"No matching item found for item[{index}]"},
                                             status=status.HTTP_404_NOT_FOUND)
 
-                        # If at least one valid item is found, create the order (if not already created)
                         if not valid_item_found:
                             order = Orderdata.objects.create(
                                 orderID=order_id,
                                 customer=customer,
                                 delivery_date=delivery_date,
                                 remarks=remarks,
-                                net_cost=str(net_cost_decimal),  # Convert Decimal to String
-                                gst=str(gst_value),  # Convert Decimal to String
-                                total_cost=str(total_cost),  # Convert Decimal to String
+                                net_cost=str(net_cost_decimal),
+                                gst=str(gst_value),
+                                total_cost=str(total_cost),
                                 logo=request.FILES.get('logo'),
                                 front_matter=request.data.get('front_matter'),
                                 front_img=request.FILES.get('front_img'),
@@ -518,10 +508,9 @@ class CreateOrderAPIView(APIView):
                                 status="Pending",
                                 created_by=request.user
                             )
-                            valid_item_found = True  # Flag to indicate that order is now created
+                            valid_item_found = True
                             print(f"✅ Order Created: {order.orderID}")
 
-                        # Create OrderItem entry
                         order_item = OrderItem.objects.create(
                             order=order,
                             item=item_obj,
@@ -532,26 +521,24 @@ class CreateOrderAPIView(APIView):
                             sleeve_case=sleeve_case
                         )
                         print(f"✅ OrderItem Created: {order_item}")
-                        
-                        # Append item details to response
+
                         items_created.append({
                             "item_id": item_obj.id,
                             "name": item_obj.name,
                             "size": size,
                             "qty": qty,
                             "sleeve_case": sleeve_case,
-                            'model':item_obj.model.name,
-                            "material": item_obj.material.name,
-                            "print_type": item_obj.print_type.name
+                            "model": item_obj.model.name,
+                            "material": item_obj.material.name if item_obj.material else None,
+                            "print_type": item_obj.print_type.name if item_obj.print_type else None
                         })
 
-                        index += 1  # Move to next item
+                        index += 1
 
                     except Exception as e:
                         return Response({"error": f"Error processing item[{index}]: {str(e)}"},
                                         status=status.HTTP_400_BAD_REQUEST)
 
-                # If no valid items found, return an error response
                 if not valid_item_found:
                     return Response({"error": "No matching items found, order not created."},
                                     status=status.HTTP_400_BAD_REQUEST)
@@ -564,6 +551,7 @@ class CreateOrderAPIView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 class DetailedOrderAPIView (APIView): 
     authentication_classes = [SessionAuthentication, BasicAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]  # Ensures only authenticated users can access

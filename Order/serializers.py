@@ -81,7 +81,9 @@ class OrderSerializer(serializers.ModelSerializer):
                 'id': obj.created_by.id,  # ✅ Get User ID as an integer
                 'name': obj.created_by.get_full_name(),  # ✅ Fetch full name
                 'branch':obj.created_by.branch.name if obj.created_by.branch else None,
-                'branch_city':obj.created_by.branch.city if obj.created_by.branch else None,
-                'location':obj.created_by.branch.location if obj.created_by.branch else None
+                'code':obj.created_by.branch.code if obj.created_by.branch else None,
+                'city':obj.created_by.branch.city if obj.created_by.branch else None,
+                'location':obj.created_by.branch.location if obj.created_by.branch else None,
+                'district':obj.created_by.branch.district if obj.created_by.branch else None
             }
         return None 

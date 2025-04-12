@@ -127,6 +127,7 @@ class InvoiceView(APIView):
                     "branch": invoice.created_by.branch.name if invoice.created_by and invoice.created_by.branch else "N/A",
                     "location": invoice.created_by.branch.location if invoice.created_by and invoice.created_by.branch else "N/A",
                     "city": invoice.created_by.branch.city if invoice.created_by and invoice.created_by.branch else "N/A",
+                    "location":invoice.created_by.branch.location if invoice.created_by and invoice.created_by.branch else "N/A",
                     "district": invoice.created_by.branch.district if invoice.created_by and invoice.created_by.branch else "N/A",
                     } if invoice.created_by else None,
                 "total_cost": str(invoice.total_cost),

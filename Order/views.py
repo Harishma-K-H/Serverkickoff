@@ -477,10 +477,24 @@ class CreateOrderAPIView(APIView):
                             "model_id": model_id,
                             "branch": branch
                         }
-                        if material_id:
-                            filter_kwargs["material_id"] = material_id
-                        if print_type_id:
-                            filter_kwargs["print_type_id"] = print_type_id
+
+                        # Only add material_id if provided and valid
+                        if material_id and material_id.lower() != 'undefined':
+                            try:
+                                filter_kwargs["material_id"] = int(material_id)  # Convert to integer
+                            except ValueError:
+                                return Response({"error": f"Invalid material ID for item[{index}]"}, 
+                                                status=status.HTTP_400_BAD_REQUEST)
+
+                        # Only add print_type_id if provided and valid
+                        if print_type_id and print_type_id.lower() != 'undefined':
+                            try:
+                                filter_kwargs["print_type_id"] = int(print_type_id)  # Convert to integer
+                            except ValueError:
+                                return Response({"error": f"Invalid print type ID for item[{index}]"}, 
+                                                status=status.HTTP_400_BAD_REQUEST)
+
+                        # Only add sleeve_case if provided and valid
                         if sleeve_case and sleeve_case.lower() != 'undefined':
                             filter_kwargs["is_sleeve__iexact"] = sleeve_case.strip()
 
@@ -552,6 +566,7 @@ class CreateOrderAPIView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class DetailedOrderAPIView (APIView): 
     authentication_classes = [SessionAuthentication, BasicAuthentication, JWTAuthentication]

@@ -101,7 +101,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 'branch_id': {
                     'id': user.branch.id if user.branch else None,
                     'name': user.branch.name if user.branch else None,
-                    'code': user.branch.code if user.branch else None
+                    'code': user.branch.code if user.branch else None,
+                    'city':user.branch.city if user.branch else None 
                     }
             }
 

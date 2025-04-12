@@ -182,7 +182,7 @@ class CustomerListCreateAPIView(APIView):
         if q_data=="customer_list":
             customers = Customer.objects.filter(deleted_at__isnull=True).values(
                 'id', 'custom_id', 'name', 'mobile_number1','address1','address2', 'email','business_name','gst_no'
-            ).order_by('-id')
+            )
             if q_search:
                 customers = customers.filter(
                     Q(custom_id__icontains=q_search) | 
@@ -192,7 +192,7 @@ class CustomerListCreateAPIView(APIView):
 
             return Response(list(customers), status=status.HTTP_200_OK)
         else:
-            customers = Customer.objects.all()
+            customers = Customer.objects.all().order_by('-id')
             paginator = CustomPagination()
             paginated_customer = paginator.paginate_queryset(customers, request)
             # customers = Customer.objects.filter(deleted_at__isnull=True)

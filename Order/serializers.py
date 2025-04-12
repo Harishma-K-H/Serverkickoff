@@ -82,5 +82,6 @@ class OrderSerializer(serializers.ModelSerializer):
                 'name': obj.created_by.get_full_name(),  # ✅ Fetch full name
                 'branch':obj.created_by.branch.name if obj.created_by.branch else None,
                 'branch_city':obj.created_by.branch.city if obj.created_by.branch else None,
+                'location':obj.created_by.branch.location if obj.created_by.branch else None
             }
         return None 

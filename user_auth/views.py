@@ -537,6 +537,7 @@ class ItemView(APIView):
 
     def post(self, request):
         try:
+            q_data=request.query_params.get('data')
             branch = None
             user = request.user
 
@@ -562,9 +563,9 @@ class ItemView(APIView):
             size = request.data.get("size")
             is_sleeve = request.data.get("is_sleeve")
             item_description = request.data.get("item_description")
-
+            
             # Validate required fields
-            if not all([name, item_code, item_cost]):
+            if not all([name, item_cost]):
                 return Response({"error": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
 
             # Validate numeric fields
@@ -574,12 +575,23 @@ class ItemView(APIView):
                 tax = Decimal(tax) if tax else None
             except:
                 return Response({"error": "Invalid number format for cost, GST, or tax"}, status=status.HTTP_400_BAD_REQUEST)
-
             # Get related objects
             model = Model_data.objects.get(id=model_id) if model_id else None 
             material = Material.objects.get(id=material_id) if material_id else None
             print_type = PrintType.objects.get(id=print_type_id) if print_type_id else None
-
+            print_type_name=print_type.name
+            if q_data=="generate_itemcode":
+                base_code = f"{name.strip()[:3].upper()}{print_type_name[0].upper()}"
+                existing_codes = Item.objects.filter(item_code__startswith=base_code).values_list('item_code', flat=True)
+                # Find max serial number
+                serials = []
+                for code in existing_codes:
+                    suffix = code.replace(base_code, "")
+                    if suffix.isdigit():
+                        serials.append(int(suffix))
+                next_serial = max(serials) + 1 if serials else 1
+                item_code = f"{base_code}{str(next_serial).zfill(3)}"
+                return Response({"item_code": item_code}, status=status.HTTP_200_OK)
             # Check if an item with the same name and other optional fields (material, print_type, is_sleeve) already exists in the same branch
             filter_kwargs = {
                 'name': name,
@@ -650,43 +662,77 @@ class ItemDetailedView(APIView):
     def put(self, request, item_id):
         """Update an existing item."""
         item = get_object_or_404(Item, id=item_id, is_active=True)
-        
+
         try:
-            # Extract fields from request data
-            item.name = request.data.get("name", item.name)
-            item.item_code = request.data.get("item_code", item.item_code)
-            item.item_alert = request.data.get("item_alert", item.item_alert)
-            item.size = request.data.get("size", item.size)
-            item.is_sleeve = request.data.get("is_sleeve", item.is_sleeve)
-            item.item_description = request.data.get("item_description", item.item_description)
+            # Extract updated fields
+            name = request.data.get("name", item.name)
+            item_code = request.data.get("item_code", item.item_code)
+            item_alert = request.data.get("item_alert", item.item_alert)
+            size = request.data.get("size", item.size)
+            is_sleeve = request.data.get("is_sleeve", item.is_sleeve)
+            item_description = request.data.get("item_description", item.item_description)
 
-            # Handle optional decimal fields
+            item_cost = item.item_cost
             if "item_cost" in request.data:
-                item.item_cost = Decimal(request.data["item_cost"])
+                item_cost = Decimal(request.data["item_cost"])
+
+            gst = item.gst
             if "gst" in request.data:
-                item.gst = Decimal(request.data["gst"]) if request.data["gst"] else None
+                gst = Decimal(request.data["gst"]) if request.data["gst"] else None
+
+            tax = item.tax
             if "tax" in request.data:
-                item.tax = Decimal(request.data["tax"]) if request.data["tax"] else None
+                tax = Decimal(request.data["tax"]) if request.data["tax"] else None
 
-            # Handle optional foreign keys
-            if "material" in request.data:
-                item.material = Material.objects.get(id=request.data["material"]) if request.data["material"] else None
-            if "print_type" in request.data:
-                item.print_type = PrintType.objects.get(id=request.data["print_type"]) if request.data["print_type"] else None
-
+            # Related fields
+            model = item.model
             if "model" in request.data:
-                item.model=Model_data.objects.get(id=request.data["model"]) if request.data['model'] else None
+                model = Model_data.objects.get(id=request.data["model"]) if request.data["model"] else None
+
+            material = item.material
+            if "material" in request.data:
+                material = Material.objects.get(id=request.data["material"]) if request.data["material"] else None
+
+            print_type = item.print_type
+            if "print_type" in request.data:
+                print_type = PrintType.objects.get(id=request.data["print_type"]) if request.data["print_type"] else None
+
+            # Check for duplicates in the same branch
+            exists = Item.objects.filter(
+                branch=item.branch,
+                model=model,
+                material=material,
+                print_type=print_type,
+                is_sleeve=is_sleeve
+            ).exclude(id=item.id).exists()
+
+            if exists:
+                return Response({"error": "Item with the same model, material, print type, and sleeve option already exists in this branch."}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Apply updates
+            item.name = name
+            item.item_code = item_code
+            item.item_alert = item_alert
+            item.size = size
+            item.is_sleeve = is_sleeve
+            item.item_description = item_description
+            item.item_cost = item_cost
+            item.gst = gst
+            item.tax = tax
+            item.model = model
+            item.material = material
+            item.print_type = print_type
 
             item.save()
 
             return Response({
                 "message": "Item updated successfully!",
                 "id": item.id,
-                "name": item.name if item.name else None,
+                "name": item.name,
                 "item_code": item.item_code,
                 "item_cost": float(item.item_cost),
                 "item_alert": item.item_alert,
-                "model":item.model.name if item.model else None,
+                "model": item.model.name if item.model else None,
                 "material": item.material.name if item.material else None,
                 "gst": float(item.gst) if item.gst else None,
                 "tax": float(item.tax) if item.tax else None,
@@ -699,6 +745,7 @@ class ItemDetailedView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 
     def delete(self, request, item_id):
         """Soft delete an item (mark it as inactive)."""

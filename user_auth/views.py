@@ -129,9 +129,24 @@ class UserDetailView(APIView):
         user.save()
         return Response({"message": "User deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
 class BranchView(APIView):
-    # 🔹 GET: Retrieve all branches
     def get(self, request):
-        branches = Branch.objects.filter(is_active=True)  # Get only active branches
+        q_data = request.query_params.get('data')
+
+        branches = Branch.objects.filter(is_active=True)
+
+        if q_data:
+            # Custom minimal data response
+            data = [
+                {
+                    "id": branch.id,
+                    "name": branch.name,
+                    "code": branch.code
+                }
+                for branch in branches
+            ]
+            return Response(data, status=status.HTTP_200_OK)
+
+        # Default: full serializer response
         serializer = BranchSerializer(branches, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -447,42 +462,69 @@ class PrintTypeDetailAPIView(APIView):
         return Response({"message": "Print Type deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
 class ItemView(APIView):
     def get(self, request):
-        items = Item.objects.filter(is_active=True)  # Fetch only active items
-        q_data=request.query_params.get('data')
-        if q_data=="item_list":
+        user = request.user
+        branch_search = request.query_params.get('branch_search')
+        itemcode_search = request.query_params.get('itemcode_search')
+        print_type_search = request.query_params.get('print_type_search')
+        material_search = request.query_params.get('material_search')
+        model_search = request.query_params.get('model_search')
+        q_data = request.query_params.get('data')
+
+        # Base queryset
+        if user.role.name == "Admin":
+            items = Item.objects.filter(is_active=True).order_by('-id')
+        else:
+            items = Item.objects.filter(Q(created_by__branch=user.branch) |
+                                        Q(branch=user.branch),
+                is_active=True
+            ).order_by('-id')
+
+        # Optional filtering
+        if itemcode_search:
+            items = items.filter(item_code__icontains=itemcode_search)
+        if print_type_search:
+            items = items.filter(print_type__name__icontains=print_type_search)
+        if material_search:
+            items = items.filter(material__name__icontains=material_search)
+        if model_search:
+            items = items.filter(model__name__icontains=model_search)
+        if branch_search:
+            items = items.filter(created_by__branch__name__icontains=branch_search)
+
+        # If just list (no pagination required)
+        if q_data == "item_list":
             item_list = []
             for item in items:
                 item_list.append({
                     "id": item.id,
-                    "name": item.name if item.name else None,
-                    "model":item.model.name if item.model else None,
-                    "item_cost": float(item.item_cost),  # Convert Decimal to float
-                    "material_id": item.material.id if item.material else None, 
-                    "material": item.material.name if item.material else None,  # Avoid NoneType error
+                    "name": item.name,
+                    "model": item.model.name if item.model else None,
+                    "item_cost": float(item.item_cost),
+                    "material_id": item.material.id if item.material else None,
+                    "material": item.material.name if item.material else None,
                     "print_type": item.print_type.name if item.print_type else None,
                     "size": item.size,
                     "is_sleeve": item.is_sleeve,
-
                 })
-
             return Response(item_list, status=status.HTTP_200_OK)
-        
-        # Apply pagination
+
+        # Paginated item list
         paginator = CustomPagination()
         paginated_items = paginator.paginate_queryset(items, request)
+
         item_list = []
         for item in paginated_items:
             item_list.append({
                 "id": item.id,
-                "name": item.name if item.name else None,
-                "model":item.model.name if item.model else None,
+                "name": item.name,
+                "model": item.model.name if item.model else None,
                 "item_code": item.item_code,
-                "item_cost": float(item.item_cost),  # Convert Decimal to float
+                "item_cost": float(item.item_cost),
                 "item_alert": item.item_alert,
-                "material_id": item.material.id if item.material else None, 
-                "model_id":item.model.id if item.model else None,
-                "print_type_id":item.print_type.id if item.print_type else None,
-                "material": item.material.name if item.material else None,  # Avoid NoneType error
+                "material_id": item.material.id if item.material else None,
+                "model_id": item.model.id if item.model else None,
+                "print_type_id": item.print_type.id if item.print_type else None,
+                "material": item.material.name if item.material else None,
                 "gst": float(item.gst) if item.gst else None,
                 "tax": float(item.tax) if item.tax else None,
                 "print_type": item.print_type.name if item.print_type else None,
@@ -490,12 +532,21 @@ class ItemView(APIView):
                 "is_sleeve": item.is_sleeve,
                 "item_description": item.item_description,
                 "created_at": item.created_at.strftime('%Y-%m-%d %H:%M:%S') if item.created_at else None,
-
             })
 
         return paginator.get_paginated_response(item_list)
+
     def post(self, request):
         try:
+            branch = None
+            user=request.user
+            if user.role.name == "Admin":
+                branch_id = request.data.get('branch')
+                if branch_id:
+                    return Response({"error": "Branch ID is required for Admin users."}, status=status.HTTP_400_BAD_REQUEST)
+                branch = get_object_or_404(Branch, id=branch_id)
+            else:
+                branch = user.branch
             # Extract fields from request data
             name = request.data.get("name")
             item_code = request.data.get("item_code")
@@ -537,6 +588,7 @@ class ItemView(APIView):
                 material=material,
                 gst=gst,
                 tax=tax,
+                branch=branch,
                 print_type=print_type,
                 size=size,
                 is_sleeve=is_sleeve,

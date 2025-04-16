@@ -538,20 +538,23 @@ class ItemView(APIView):
     def post(self, request):
         try:
             branch = None
-            user=request.user
+            user = request.user
+
+            # Check for Admin user and branch ID
             if user.role.name == "Admin":
                 branch_id = request.data.get('branch')
-                if branch_id:
+                if not branch_id:
                     return Response({"error": "Branch ID is required for Admin users."}, status=status.HTTP_400_BAD_REQUEST)
                 branch = get_object_or_404(Branch, id=branch_id)
             else:
                 branch = user.branch
+            
             # Extract fields from request data
             name = request.data.get("name")
             item_code = request.data.get("item_code")
             item_cost = request.data.get("item_cost")
             item_alert = request.data.get("item_alert")
-            model_id=request.data.get('model')
+            model_id = request.data.get('model')
             material_id = request.data.get("material")
             gst = request.data.get("gst")
             tax = request.data.get("tax")
@@ -561,7 +564,7 @@ class ItemView(APIView):
             item_description = request.data.get("item_description")
 
             # Validate required fields
-            if not all([name, item_code, item_cost, item_description]):
+            if not all([name, item_code, item_cost]):
                 return Response({"error": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
 
             # Validate numeric fields
@@ -573,9 +576,29 @@ class ItemView(APIView):
                 return Response({"error": "Invalid number format for cost, GST, or tax"}, status=status.HTTP_400_BAD_REQUEST)
 
             # Get related objects
-            model=Model_data.objects.get(id=model_id)if model_id else None 
+            model = Model_data.objects.get(id=model_id) if model_id else None 
             material = Material.objects.get(id=material_id) if material_id else None
             print_type = PrintType.objects.get(id=print_type_id) if print_type_id else None
+
+            # Check if an item with the same name and other optional fields (material, print_type, is_sleeve) already exists in the same branch
+            filter_kwargs = {
+                'name': name,
+                'branch': branch
+            }
+
+            # Add optional fields to the filter if they are provided
+            if material:
+                filter_kwargs['material'] = material
+            if print_type:
+                filter_kwargs['print_type'] = print_type
+            if is_sleeve is not None:
+                filter_kwargs['is_sleeve'] = is_sleeve
+
+            existing_item = Item.objects.filter(**filter_kwargs).first()
+
+            if existing_item:
+                return Response({"error": "An item with the same name already exists in this branch."},
+                                status=status.HTTP_400_BAD_REQUEST)
 
             # Create the Item object
             item = Item.objects.create(
@@ -594,6 +617,7 @@ class ItemView(APIView):
                 item_description=item_description,
             )
             item.save()
+
             # Response data
             return Response({
                 "message": "Item created successfully!"
@@ -601,6 +625,7 @@ class ItemView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 class ItemDetailedView(APIView):
     def get(self, request, item_id=None):
         """Get a single item by ID or list all items if no ID is provided."""

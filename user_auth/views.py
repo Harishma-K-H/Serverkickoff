@@ -131,11 +131,11 @@ class UserDetailView(APIView):
 class BranchView(APIView):
     def get(self, request):
         q_data = request.query_params.get('data')
+        print("🔍 Query Param:", q_data)  # Debug print
 
         branches = Branch.objects.filter(is_active=True)
 
-        if q_data=="branch_list":
-            # Custom minimal data response
+        if q_data and q_data.lower() == "branch_list":
             data = [
                 {
                     "id": branch.id,
@@ -146,7 +146,6 @@ class BranchView(APIView):
             ]
             return Response(data, status=status.HTTP_200_OK)
 
-        # Default: full serializer response
         serializer = BranchSerializer(branches, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

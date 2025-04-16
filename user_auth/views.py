@@ -134,7 +134,7 @@ class BranchView(APIView):
 
         branches = Branch.objects.filter(is_active=True)
 
-        if q_data:
+        if q_data=="branch_list":
             # Custom minimal data response
             data = [
                 {

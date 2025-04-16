@@ -411,15 +411,7 @@ class CreateOrderAPIView(APIView):
     def post(self, request, *args, **kwargs):
         print("📌 Request Data:", request.data)
         try:
-            branch = None
-            user=request.user
-            if user.role.name == "Admin":
-                branch_id = request.data.get('branch')
-                if not branch_id:
-                    return Response({"error": "Branch ID is required for Admin users."}, status=status.HTTP_400_BAD_REQUEST)
-                branch = get_object_or_404(Branch, id=branch_id)
-            else:
-                branch = user.branch
+            branch = request.user.branch
             order_id = request.data.get('orderID')
             customer_id = request.data.get('customer')
             delivery_date = request.data.get('delivery_date')
@@ -741,42 +733,38 @@ class OrderItemUpdateView(APIView):
 
 
 class GetNextOrderNumberAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated]  # Ensure user is authenticated
 
     def generate_order_number(self, branch):
         """Generate order number in format: BRANCH_CODE/2526/0001"""
-        middle_number = "2526"  # Can be dynamic if needed
 
+        middle_number = "2526"  # Fixed middle number, change dynamically if needed
+
+        # Get the last order for this branch
         last_order = Orderdata.objects.filter(orderID__startswith=f"{branch.code}/{middle_number}/").aggregate(Max('orderID'))
-
+        
         if last_order['orderID__max']:
+            # Extract last number and increment it
             last_number = int(last_order['orderID__max'].split('/')[-1])
             new_number = last_number + 1
         else:
-            new_number = 1
+            new_number = 1  # Start from 0001 if no previous orders
 
         return f"{branch.code}/{middle_number}/{new_number:04d}"
 
     def get(self, request, *args, **kwargs):
-        user = request.user
+        """Fetch the next order number for the request user's branch"""
 
-        if user.role.name == "Admin":
-            branch_id = request.query_params.get('branch')
-            if not branch_id:
-                return Response({"error": "Branch ID is required for Admin."}, status=400)
+        # Get the user's branch
+        user_branch = request.user.branch
 
-            try:
-                branch = Branch.objects.get(id=branch_id)
-            except Branch.DoesNotExist:
-                return Response({"error": "Invalid branch ID."}, status=404)
-        else:
-            branch = user.branch
-            if not branch:
-                return Response({"error": "User is not associated with any branch."}, status=400)
+        if not user_branch:
+            return Response({"error": "User is not associated with any branch."}, status=400)
 
-        order_number = self.generate_order_number(branch)
+        # Generate order number for user's branch
+        order_number = self.generate_order_number(user_branch)
+
         return Response({"order_number": order_number}, status=200)
-
 @method_decorator(csrf_exempt, name='dispatch')  # Disable CSRF for this view
 class OrderPaymentAPI(APIView):
     authentication_classes = [SessionAuthentication, BasicAuthentication, JWTAuthentication]

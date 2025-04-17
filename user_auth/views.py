@@ -489,31 +489,6 @@ class ItemView(APIView):
             items = items.filter(model__name__icontains=model_search)
         if branch_search:
             items = items.filter(Q(created_by__branch__name__icontains=branch_search)|Q(branch__id=branch_search))
-            return Response(item_list)
-        
-        # Decide whether to paginate
-        paginate = not branch_search  # only paginate if no branch filter
-
-        if not paginate:
-            item_list = []
-            for item in items:
-                item_list.append({
-                    "id": item.id,
-                    "name": item.name,
-                    "model_name": item.model.name if item.model else None,
-                    "item_cost": float(item.item_cost),
-                    "branch": {
-                        'id': item.branch.id if item.branch else None,
-                        'name': item.branch.name if item.branch else None,
-                        'code': item.branch.code if item.branch else None
-                    },
-                    "material_id": item.material.id if item.material else None,
-                    "material_name": item.material.name if item.material else None,
-                    "print_type": item.print_type.name if item.print_type else None,
-                    "size": item.size,
-                    "is_sleeve": item.is_sleeve,
-                })
-            return Response(item_list, status=status.HTTP_200_OK)
 
         # If just list (no pagination required)
         if q_data == "item_list":

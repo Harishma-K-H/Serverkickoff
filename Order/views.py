@@ -417,7 +417,7 @@ class CreateOrderAPIView(APIView):
             delivery_date = request.data.get('delivery_date')
             net_cost = request.data.get('net_cost')
             remarks = request.data.get('remarks')
-            discount=request.data.get('discount')
+            order_discount=request.data.get('discount')
             is_exist = str(request.data.get('is_exist')).lower() == 'true'
 
             GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)
@@ -516,7 +516,7 @@ class CreateOrderAPIView(APIView):
                                 net_cost=str(net_cost_decimal),
                                 gst=str(gst_value),
                                 total_cost=str(total_cost),
-                                disount=discount,
+                                disount=order_discount,
                                 invoice_id=generate_invoice_id(request.user),
                                 logo=request.FILES.get('logo'),
                                 front_matter=request.data.get('front_matter'),

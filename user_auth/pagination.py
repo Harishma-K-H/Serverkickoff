@@ -18,13 +18,17 @@ class CustomPagination(PageNumberPagination):
             return 1  # Default to page 1 if invalid pageNumber is given
 
     def get_page_size(self, request):
-        """
-        Override to fetch 'pageSize' dynamically instead of using a fixed value
-        """
+        if request.query_params.get('branch_search'):
+            return 160
         try:
-            return int(request.query_params.get(self.page_size_query_param, self.page_size))
+            page_size = int(request.query_params.get(self.page_size_query_param, self.page_size))
+            return min(page_size, self.max_page_size)
         except (ValueError, TypeError):
-            return self.page_size  # Fallback to default page size
+            return self.page_size
+        
+    def paginate_queryset(self, queryset, request, view=None):
+        self.request = request
+        return super().paginate_queryset(queryset, request, view)
 
     def get_paginated_response(self, data):
         total_items = self.page.paginator.count

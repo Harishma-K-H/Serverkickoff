@@ -528,7 +528,7 @@ class ItemView(APIView):
                 "material": item.material.id if item.material else None,
                 "model": item.model.id if item.model else None,
                 "print_type": item.print_type.id if item.print_type else None,
-                "material": item.material.name if item.material else None,
+                "material_name": item.material.name if item.material else None,
                 "gst": float(item.gst) if item.gst else None,
                 "tax": float(item.tax) if item.tax else None,
                 "print_type_name": item.print_type.name if item.print_type else None,
@@ -712,7 +712,8 @@ class ItemDetailedView(APIView):
             material = item.material
             if "material" in request.data:
                 material = Material.objects.get(id=request.data["material"]) if request.data["material"] else None
-
+            else:
+                material=None
             print_type = item.print_type
             if "print_type" in request.data:
                 print_type = PrintType.objects.get(id=request.data["print_type"]) if request.data["print_type"] else None

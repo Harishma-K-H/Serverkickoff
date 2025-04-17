@@ -417,6 +417,7 @@ class CreateOrderAPIView(APIView):
             delivery_date = request.data.get('delivery_date')
             net_cost = request.data.get('net_cost')
             remarks = request.data.get('remarks')
+            discount=request.data.get('discount')
             is_exist = str(request.data.get('is_exist')).lower() == 'true'
 
             GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)
@@ -515,6 +516,8 @@ class CreateOrderAPIView(APIView):
                                 net_cost=str(net_cost_decimal),
                                 gst=str(gst_value),
                                 total_cost=str(total_cost),
+                                disount=discount,
+                                invoice_id=generate_invoice_id(request.user),
                                 logo=request.FILES.get('logo'),
                                 front_matter=request.data.get('front_matter'),
                                 front_img=request.FILES.get('front_img'),
@@ -782,6 +785,7 @@ class OrderPaymentAPI(APIView):
 
         try:
             order = Orderdata.objects.get(id=order_id)
+            invoice_id=order.invoice_id
         except Orderdata.DoesNotExist:
             return Response({"error": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -815,7 +819,7 @@ class OrderPaymentAPI(APIView):
                 return Response({"error": "Invoice already exists for this order."}, status=status.HTTP_400_BAD_REQUEST)
 
                 # Generate invoice ID
-            invoice_id = generate_invoice_id(request.user)   # Function to create unique invoice ID
+            invoice_id = invoice_id   # Function to create unique invoice ID
 
             # Calculate GST and total cost
             # GST_PERCENTAGE = getattr(settings, 'GST_PERCENTAGE', 5)

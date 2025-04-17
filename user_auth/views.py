@@ -488,7 +488,32 @@ class ItemView(APIView):
         if model_search:
             items = items.filter(model__name__icontains=model_search)
         if branch_search:
-            items = items.filter(created_by__branch__name__icontains=branch_search)
+            items = items.filter(Q(created_by__branch__name__icontains=branch_search)|Q(branch__id=branch_search))
+            return Response(item_list)
+        
+        # Decide whether to paginate
+        paginate = not branch_search  # only paginate if no branch filter
+
+        if not paginate:
+            item_list = []
+            for item in items:
+                item_list.append({
+                    "id": item.id,
+                    "name": item.name,
+                    "model_name": item.model.name if item.model else None,
+                    "item_cost": float(item.item_cost),
+                    "branch": {
+                        'id': item.branch.id if item.branch else None,
+                        'name': item.branch.name if item.branch else None,
+                        'code': item.branch.code if item.branch else None
+                    },
+                    "material_id": item.material.id if item.material else None,
+                    "material_name": item.material.name if item.material else None,
+                    "print_type": item.print_type.name if item.print_type else None,
+                    "size": item.size,
+                    "is_sleeve": item.is_sleeve,
+                })
+            return Response(item_list, status=status.HTTP_200_OK)
 
         # If just list (no pagination required)
         if q_data == "item_list":
@@ -497,8 +522,13 @@ class ItemView(APIView):
                 item_list.append({
                     "id": item.id,
                     "name": item.name,
-                    "model": item.model.name if item.model else None,
+                    "model_name": item.model.name if item.model else None,
                     "item_cost": float(item.item_cost),
+                    "branch": {
+                    'id': item.branch.id if item.branch else None,
+                    'name': item.branch.name if item.branch else None,
+                    'code': item.branch.code if item.branch else None
+                    },
                     "material_id": item.material.id if item.material else None,
                     "material": item.material.name if item.material else None,
                     "print_type": item.print_type.name if item.print_type else None,
@@ -516,19 +546,24 @@ class ItemView(APIView):
             item_list.append({
                 "id": item.id,
                 "name": item.name,
-                "model": item.model.name if item.model else None,
+                "model_name": item.model.name if item.model else None,
                 "item_code": item.item_code,
                 "item_cost": float(item.item_cost),
                 "item_alert": item.item_alert,
-                "material_id": item.material.id if item.material else None,
-                "model_id": item.model.id if item.model else None,
-                "print_type_id": item.print_type.id if item.print_type else None,
+                "material": item.material.id if item.material else None,
+                "model": item.model.id if item.model else None,
+                "print_type": item.print_type.id if item.print_type else None,
                 "material": item.material.name if item.material else None,
                 "gst": float(item.gst) if item.gst else None,
                 "tax": float(item.tax) if item.tax else None,
-                "print_type": item.print_type.name if item.print_type else None,
+                "print_type_name": item.print_type.name if item.print_type else None,
                 "size": item.size,
-                "is_sleeve": item.is_sleeve,
+                "branch": {
+                    'id': item.branch.id if item.branch else None,
+                    'name': item.branch.name if item.branch else None,
+                    'code': item.branch.code if item.branch else None
+                },
+                "sleevecase": item.is_sleeve,
                 "item_description": item.item_description,
                 "created_at": item.created_at.strftime('%Y-%m-%d %H:%M:%S') if item.created_at else None,
             })
@@ -579,19 +614,18 @@ class ItemView(APIView):
             model = Model_data.objects.get(id=model_id) if model_id else None 
             material = Material.objects.get(id=material_id) if material_id else None
             print_type = PrintType.objects.get(id=print_type_id) if print_type_id else None
-            print_type_name=print_type.name
-            if q_data=="generate_itemcode":
-                base_code = f"{name.strip()[:3].upper()}{print_type_name[0].upper()}"
-                existing_codes = Item.objects.filter(item_code__startswith=base_code).values_list('item_code', flat=True)
-                # Find max serial number
-                serials = []
-                for code in existing_codes:
-                    suffix = code.replace(base_code, "")
-                    if suffix.isdigit():
-                        serials.append(int(suffix))
-                next_serial = max(serials) + 1 if serials else 1
-                item_code = f"{base_code}{str(next_serial).zfill(3)}"
-                return Response({"item_code": item_code}, status=status.HTTP_200_OK)
+            print_type_name=print_type.name if print_type else ''
+            # if q_data=="generate_itemcode":
+            base_code = f"{name.strip()[:3].upper()}{print_type_name[0].upper() if print_type else ''}"
+            existing_codes = Item.objects.filter(item_code__startswith=base_code).values_list('item_code', flat=True)
+            # Find max serial number
+            serials = []
+            for code in existing_codes:
+                suffix = code.replace(base_code, "")
+                if suffix.isdigit():
+                    serials.append(int(suffix))
+            next_serial = max(serials) + 1 if serials else 1
+            item_code = f"{base_code}{str(next_serial).zfill(3)}"
             # Check if an item with the same name and other optional fields (material, print_type, is_sleeve) already exists in the same branch
             filter_kwargs = {
                 'name': name,
@@ -655,6 +689,11 @@ class ItemDetailedView(APIView):
                 "tax": float(item.tax) if item.tax else None,
                 "print_type": item.print_type.name if item.print_type else None,
                 "size": item.size,
+                "branch": {
+                    'id': item.branch.id if item.branch else None,
+                    'name': item.branch.name if item.branch else None,
+                    'code': item.branch.code if item.branch else None
+                },
                 "is_sleeve": item.get_is_sleeve_display(),
                 "item_description": item.item_description,
                 "created_at": item.created_at.strftime('%Y-%m-%d %H:%M:%S'),
@@ -671,6 +710,12 @@ class ItemDetailedView(APIView):
             size = request.data.get("size", item.size)
             is_sleeve = request.data.get("is_sleeve", item.is_sleeve)
             item_description = request.data.get("item_description", item.item_description)
+            branch = request.data.get("branch")
+            if branch:
+                branch=Branch.objects.get(id=branch)
+                item.branch=branch
+            else:
+                branch=None
 
             item_cost = item.item_cost
             if "item_cost" in request.data:

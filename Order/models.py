@@ -23,6 +23,8 @@ class Orderdata(models.Model):
     back_img = models.FileField(upload_to='back_images/', null=True, blank=True)
     Completed_payment=models.BooleanField(default=False)
     invoice_flag=models.BooleanField(default=False)
+    invoice_id=models.CharField(max_length=150,null=True,blank=True)
+    discount=models.CharField(max_length=30,null=True,blank=True)
     status=models.CharField(max_length=100,choices=ORDER_STATUS,default="Pending",null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)

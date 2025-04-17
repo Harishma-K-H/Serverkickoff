@@ -471,12 +471,12 @@ class ItemView(APIView):
 
         # Base queryset
         if user.role.name == "Admin":
-            items = Item.objects.filter(is_active=True).order_by('-id')
+            items = Item.objects.filter(is_active=True).order_by('-created_at')
         else:
             items = Item.objects.filter(Q(created_by__branch=user.branch) |
                                         Q(branch=user.branch),
                 is_active=True
-            ).order_by('-id')
+            ).order_by('-created_at')
 
         # Optional filtering
         if itemcode_search:
@@ -738,6 +738,7 @@ class ItemDetailedView(APIView):
             item.item_description = item_description
             item.item_cost = item_cost
             item.gst = gst
+            item.branch=branch
             item.tax = tax
             item.model = model
             item.material = material

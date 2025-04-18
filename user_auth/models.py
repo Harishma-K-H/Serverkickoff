@@ -20,6 +20,8 @@ class Branch(models.Model):
     phn_no=models.CharField(max_length=12,null=True,blank=True)
     GSTN=models.CharField(max_length=100,default="GST01020")
     location = models.TextField(null=True,blank=True)
+    remark = models.TextField(null=True,blank=True)
+    account_details = models.TextField(null=True,blank=True)
     district=models.CharField(max_length=255,null=True,blank=True)
     city=models.CharField(max_length=255,null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

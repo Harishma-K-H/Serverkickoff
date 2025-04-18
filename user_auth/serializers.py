@@ -98,6 +98,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 'access': str(refresh.access_token),
                 'role': user.role.name if user.role else None,
                 'name': user.get_full_name(),
+                'email':user.email,
                 'branch_id': {
                     'id': user.branch.id if user.branch else None,
                     'name': user.branch.name if user.branch else None,

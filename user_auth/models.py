@@ -182,23 +182,29 @@ class Material(models.Model):
 class PrintType(models.Model):
     name = models.CharField(max_length=255)
     model=models.ForeignKey(Model_data,on_delete=models.CASCADE,null=True,blank=True)
+    material=models.ForeignKey(Material,on_delete=models.CASCADE,null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     def __str__(self):
         return self.name
 
-
+class sleeve(models.Model):
+    name = models.CharField(max_length=255)
+    model=models.ForeignKey(Model_data,on_delete=models.CASCADE,null=True,blank=True)
+    material=models.ForeignKey(Material,on_delete=models.CASCADE,null=True,blank=True)
+    print_type=models.ForeignKey(PrintType,on_delete=models.CASCADE,null=True,blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    def __str__(self):
+        return self.name
 
 class Item(models.Model):
     SLEEVE_CHOICES = [
-        ('full', 'Full Sleeve'),
-        ('sleeveless', 'Sleeveless'),
-        ('half', 'Half Sleeve'),
-        ('design','Design'),
-        ('plain','Plain'),
-        ('dtf','DTF'),
-        ('embroidery','Embroidery')
+        ('FULL SLEEVE', 'FULL SLEEVE'),
+        ('SLEEVELESS', 'SLEEVELESS'),
+        ('HALF SLEEVE', 'HALF SLEEVE'),
     ]
 
     name = models.CharField(max_length=255,null=True,blank=True)

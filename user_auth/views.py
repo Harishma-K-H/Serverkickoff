@@ -571,7 +571,7 @@ class ItemView(APIView):
             tax = request.data.get("tax")
             print_type_id = request.data.get("print_type")
             size = request.data.get("size")
-            is_sleeve = request.data.get("is_sleeve")
+            is_sleeve = request.data.get("sleevecase")
             item_description = request.data.get("item_description")
             
             # Validate required fields
@@ -604,7 +604,7 @@ class ItemView(APIView):
             # Check if an item with the same name and other optional fields (material, print_type, is_sleeve) already exists in the same branch
             filter_kwargs = {
                 'name': name,
-                'branch': branch
+                'branch': branch,
             }
 
             # Add optional fields to the filter if they are provided
@@ -617,9 +617,14 @@ class ItemView(APIView):
 
             existing_item = Item.objects.filter(**filter_kwargs).first()
 
+
+
             if existing_item:
-                return Response({"error": "An item with the same name already exists in this branch."},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return Response({
+                    "error": "Item with the same name already exists in this branch.",
+                    "existing_item_id": existing_item.id,
+                    "existing_item_code": existing_item.item_code
+                }, status=status.HTTP_400_BAD_REQUEST)
 
             # Create the Item object
             item = Item.objects.create(
@@ -641,7 +646,9 @@ class ItemView(APIView):
 
             # Response data
             return Response({
-                "message": "Item created successfully!"
+                "message": "Item created successfully!",
+                "item_id": item.id,
+                "item_code": item.item_code
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
@@ -715,20 +722,25 @@ class ItemDetailedView(APIView):
             else:
                 material=None
             print_type = item.print_type
-            if "print_type" in request.data:
-                print_type = PrintType.objects.get(id=request.data["print_type"]) if request.data["print_type"] else None
+            if "printType" in request.data:
+                print_type = PrintType.objects.get(id=request.data["printType"]) if request.data["printType"] else None
 
             # Check for duplicates in the same branch
-            exists = Item.objects.filter(
+            duplicate_qs = Item.objects.filter(
                 branch=item.branch,
                 model=model,
                 material=material,
                 print_type=print_type,
                 is_sleeve=is_sleeve
-            ).exclude(id=item.id).exists()
+            ).exclude(id=item.id)
 
-            if exists:
-                return Response({"error": "Item with the same model, material, print type, and sleeve option already exists in this branch."}, status=status.HTTP_400_BAD_REQUEST)
+            if duplicate_qs.exists():
+                duplicate_item = duplicate_qs.first()  # ✅ valid now
+                return Response({
+                    "error": "Item with the same model, material, print type, and sleeve option already exists in this branch.",
+                    "existing_item_id": duplicate_item.id,
+                    "existing_item_name": duplicate_item.name,
+                }, status=status.HTTP_400_BAD_REQUEST)
 
             # Apply updates
             item.name = name

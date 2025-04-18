@@ -14,6 +14,11 @@ class District(models.Model):
 class Branch(models.Model):
     name = models.CharField(max_length=255, null=True, blank=True)
     code = models.CharField(max_length=255, unique=True)
+    pincode=models.CharField(max_length=100,null=True,blank=True)
+    state=models.CharField(max_length=100,default="KERALA")
+    email=models.CharField(max_length=100,null=True,blank=True)
+    phn_no=models.CharField(max_length=12,null=True,blank=True)
+    GSTN=models.CharField(max_length=100,default="GST01020")
     location = models.TextField(null=True,blank=True)
     district=models.CharField(max_length=255,null=True,blank=True)
     city=models.CharField(max_length=255,null=True,blank=True)

@@ -27,6 +27,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 import uuid
 from user_auth.pagination import CustomPagination
+# from .utils import generate_qr_code  # assuming your code is in utils.py
+# from django.http import HttpResponse
+# def invoice_qr_code_view(request, invoice_id):
+#     print(f"Getting Invoice with id={invoice_id}")
+#     invoice = get_object_or_404(Invoice, id=invoice_id)
+#     print(f"Found Invoice: {invoice}")
+#     qr_image = generate_qr_code(invoice.invoice_id)
+#     return HttpResponse(qr_image.getvalue(), content_type='image/png')
 # def generate_invoice_id():
 #     branch=request.user.branch
 #     bracnhcode=Branch.objects.get(id=branh.id)
@@ -130,6 +138,7 @@ class InvoiceView(APIView):
                     "GSTN": invoice.created_by.branch.GSTN if invoice.created_by and invoice.created_by.branch else "N/A",
                     "email": invoice.created_by.branch.email if invoice.created_by and invoice.created_by.branch else "N/A",
                     "phn_no": invoice.created_by.branch.phn_no if invoice.created_by and invoice.created_by.branch else "N/A",
+                    'account_details':invoice.created_by.branch.account_details if invoice.created_by and invoice.created_by.branch else "N/A",
                     "city": invoice.created_by.branch.city if invoice.created_by and invoice.created_by.branch else "N/A",
                     "address":invoice.created_by.branch.location if invoice.created_by and invoice.created_by.branch else "N/A",
                     "district": invoice.created_by.branch.district if invoice.created_by and invoice.created_by.branch else "N/A",

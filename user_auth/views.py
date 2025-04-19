@@ -700,8 +700,8 @@ class ItemDetailedView(APIView):
                 branch=None
 
             item_cost = item.item_cost
-            if "item_cost" in request.data:
-                item_cost = Decimal(request.data["item_cost"])
+            if "price" in request.data:
+                item_cost = Decimal(request.data["price"])
 
             gst = item.gst
             if "gst" in request.data:

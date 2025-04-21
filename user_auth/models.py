@@ -22,6 +22,7 @@ class Branch(models.Model):
     location = models.TextField(null=True,blank=True)
     remark = models.TextField(null=True,blank=True)
     account_details = models.TextField(null=True,blank=True)
+    qr_code = models.FileField(upload_to='qr_codes/', null=True, blank=True)
     district=models.CharField(max_length=255,null=True,blank=True)
     city=models.CharField(max_length=255,null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

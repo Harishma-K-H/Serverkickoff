@@ -486,7 +486,7 @@ class ItemView(APIView):
         if material_search:
             items = items.filter(material__name__icontains=material_search)
         if model_search:
-            items = items.filter(model__name__icontains=model_search)
+            items = items.filter(model__id__icontains=model_search)
         if branch_search:
             items = items.filter(Q(created_by__branch__name__icontains=branch_search)|Q(branch__id=branch_search))
 
